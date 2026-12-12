@@ -1,5 +1,7 @@
 # MAINFRAME/READER
 
+**Try it live: https://ramonstaal.github.io/mono-chrome/**
+
 A text-mode web reader styled like a 1980s green-phosphor terminal, inspired by the DEC VT100 and IBM 3270. Type an address at the prompt and the page streams in at modem speed, as plain text in three sizes, with images reduced to four shades of phosphor.
 
 ![Reading the Wikipedia article on mainframe computers](screenshots/mainframe-reader.jpg)
