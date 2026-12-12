@@ -404,3 +404,7 @@ mark.hit.cur {
 .popup { z-index: 6; }
 .popup-body { padding: 6px 1.5ch; }
 .popup-body .line { max-width: none; }
+
+/* ---------- Full-screen question ---------- */
+.choice { cursor: pointer; padding: 0 .3ch; }
+.choice:hover { background: var(--text); color: var(--void); text-shadow: none; }

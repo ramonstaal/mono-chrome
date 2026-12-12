@@ -39,6 +39,7 @@
     gen: 0,          // bumps on every navigation; older renders see the change and stop
     booting: false,
     flash: null,     // short message shown in the status bar
+    fsAsk: null,     // the "switch to full screen?" line while it awaits an answer
     baud: Number(store.get('mf.baud', 9600)) || 9600,
     busy: false,
     abort: null,
@@ -232,6 +233,47 @@
     state.booting = false;
     setBusy(false);
     document.body.classList.remove('booting');
+    askFullscreen();
+  }
+
+  /* ---------------- Full screen ---------------- */
+
+  // Browsers only allow full screen from a key press or click, so the app asks.
+  const fsSupported = () => !!(document.fullscreenEnabled && document.documentElement.requestFullscreen);
+  const fsAskAtStart = () => store.get('mf.fsask', '1') === '1';
+
+  function enterFullscreen() {
+    if (!fsSupported()) return Promise.resolve(false);
+    // Called straight from the key or click handler, so the browser accepts it.
+    return document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+      .then(() => {
+        // Chromium: let Esc reach the app (stop loading etc.); hold Esc to leave full screen.
+        navigator.keyboard?.lock?.(['Escape']).catch(() => {});
+        return true;
+      })
+      .catch(() => false);
+  }
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) { document.exitFullscreen(); return 'FULL SCREEN OFF.'; }
+    if (!fsSupported()) return '?FULL SCREEN IS NOT AVAILABLE IN THIS BROWSER.';
+    enterFullscreen();
+    return 'FULL SCREEN ON. HOLD ESC OR TYPE FULLSCREEN TO LEAVE.';
+  }
+
+  function askFullscreen() {
+    if (!fsSupported() || document.fullscreenElement || !fsAskAtStart()) return;
+    const el = line('', 'bloom');
+    el.innerHTML = 'SWITCH TO FULL SCREEN?  <span class="choice" data-fs="y">[Y] YES</span>  <span class="choice" data-fs="n">[N] NO</span>';
+    state.fsAsk = el;
+  }
+
+  function answerFullscreen(yes) {
+    const el = state.fsAsk;
+    state.fsAsk = null;
+    el.textContent = `SWITCH TO FULL SCREEN? ${yes ? 'YES' : 'NO'}`;
+    if (yes) enterFullscreen().then((ok) => { if (!ok) line('?FULL SCREEN WAS REFUSED BY THE BROWSER.', 'inv'); });
+    else line('TYPE FULLSCREEN ANY TIME TO SWITCH. TURN THIS QUESTION OFF IN THE MENU (SETTINGS).', 'dimtx');
   }
 
   /* ---------------- Commands ---------------- */
@@ -250,6 +292,7 @@
     ['EXPORT', 'DOWNLOAD SAVED PAGES + HISTORY AS A BACKUP FILE'],
     ['IMPORT', 'LOAD A BACKUP FILE'],
     ['SOUND [OFF|KEYS|ALL]', 'KEYBOARD CLICKS / ALSO WHILE TEXT TYPES'],
+    ['FULLSCREEN | FS', 'TOGGLE FULL SCREEN'],
     ['HELP', 'SHOW THIS LIST'],
     ['STATUS', 'SHOW SYSTEM STATUS'],
     ['CLEAR', 'CLEAR THE SCREEN (CTRL+L)'],
@@ -279,6 +322,7 @@
         ['CASE', state.upper ? 'UPPER' : 'MIXED'],
         ['IMAGES', state.images ? 'ON (4-SHADE)' : 'OFF'],
         ['SOUND', state.sound.toUpperCase()],
+        ['FULL SCREEN', document.fullscreenElement ? 'ON' : fsSupported() ? 'OFF' : 'NOT AVAILABLE'],
         ['SAVED PAGES', `${state.saved.length} (${kb((localStorage.getItem('mf.saved') || '').length)})`],
         ['DOCUMENT', state.url || 'NONE'],
         ['RECEIVED', state.url ? `${state.bytes.toLocaleString('en-US')} BYTES` : '-'],
@@ -316,6 +360,11 @@
     },
 
     menu() { openMenu(); },
+
+    fullscreen() {
+      const msg = toggleFullscreen();
+      line(msg, msg.startsWith('?') ? 'inv' : 'hi');
+    },
 
     find(arg) {
       if (!arg) {
@@ -399,6 +448,7 @@
     },
   };
   commands.link = commands.go;
+  commands.fs = commands.fullscreen;
   commands.cls = commands.clear;
   commands['?'] = commands.help;
 
@@ -875,6 +925,8 @@
 
   // Clicking a link opens it in the reader; Cmd/Ctrl/Shift-click keeps the normal browser behaviour.
   out.addEventListener('click', (e) => {
+    const choice = e.target.closest('[data-fs]');
+    if (choice && state.fsAsk?.contains(choice)) { answerFullscreen(choice.dataset.fs === 'y'); return; }
     const a = e.target.closest('a.link');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
@@ -1158,6 +1210,13 @@
             store.set('mf.images', state.images ? '1' : '0');
             if (state.url) menu.note = 'RELOAD THE PAGE TO APPLY.';
           } },
+          { label: 'FULL SCREEN', sub: document.fullscreenElement ? 'ON' : 'OFF', act: () => {
+            menu.note = toggleFullscreen();
+            setTimeout(() => menu.open && renderMenu(), 300);
+          } },
+          { label: 'ASK FOR FULL SCREEN AT START', sub: fsAskAtStart() ? 'ON' : 'OFF', act: () => {
+            store.set('mf.fsask', fsAskAtStart() ? '0' : '1');
+          } },
           { label: 'SOUND', sub: state.sound.toUpperCase(), act: () => {
             const modes = ['off', 'keys', 'all'];
             setSound(modes[(modes.indexOf(state.sound) + 1) % modes.length]);
@@ -1320,6 +1379,18 @@
 
   // Capture phase: the menu shortcut works everywhere, and an open menu swallows all keys.
   document.addEventListener('keydown', (e) => {
+    if (state.fsAsk && !e.metaKey && !e.ctrlKey && !e.altKey && !['Shift', 'CapsLock'].includes(e.key)) {
+      const k = e.key.toLowerCase();
+      if (k === 'y' || k === 'n' || k === 'escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        answerFullscreen(k === 'y');
+        return;
+      }
+      // Anything else: the user just starts typing; drop the question.
+      state.fsAsk.textContent = 'SWITCH TO FULL SCREEN? SKIPPED';
+      state.fsAsk = null;
+    }
     if (!popupEl.hidden) {
       if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
       e.preventDefault();
