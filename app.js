@@ -737,6 +737,7 @@
     addVisit(url, doc.title);
     updateStatusBar();
     clearScreen();
+    stick = false; // keep the view at the top while the page types out; scroll down to follow it
 
     await typeLine(doc.title, 't-xl');
     if (stale(gen)) return;
