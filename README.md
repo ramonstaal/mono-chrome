@@ -14,7 +14,7 @@ A text-mode web reader styled like a 1980s green-phosphor terminal, inspired by 
 - **Reader view:** headings, paragraphs, lists, quotes and code from any page, typed out at a set baud rate (300 to 57600).
 - **4-shade images:** pictures are posterized to the palette with an SVG filter and drawn in line by line.
 - **Clickable links:** numbered inline as `[n]`. Click one, or type `go n`.
-- **System menu (F10 or Alt/⌥+M):** history, saved pages for offline reading, page contents, settings and help.
+- **System menu (F10 or Alt/⌥+M):** suggested pages to explore, history, saved pages for offline reading, page contents, settings and help.
 - **Find in page:** `/text`, then F3 for the next match.
 - **Extras:** boot sequence, export/import of saved pages, optional key-click sounds, and a `matrix` screensaver.
 
@@ -30,7 +30,8 @@ A text-mode web reader styled like a 1980s green-phosphor terminal, inspired by 
 | `links` | List the page's links |
 | `/text`, `find <text>` | Highlight text on the page |
 | `save` | Keep the page for offline reading |
-| `menu`, `history`, `saved`, `contents` | Open the system menu |
+| `share` | Copy a link that opens the current page in the reader |
+| `menu`, `explore`, `history`, `saved`, `contents` | Open the system menu (`explore` lists 10 retro-computing pages) |
 | `theme [green\|amber\|white]` | Switch phosphor |
 | `baud <rate>` | Set the typing speed |
 | `cols [40\|64\|80\|132]` | Screen width in characters (132 by default; 80 for big text) |
@@ -40,6 +41,12 @@ A text-mode web reader styled like a 1980s green-phosphor terminal, inspired by 
 | `status`, `help`, `clear`, `matrix`, `reboot` | System commands |
 
 Esc stops a page where it is. Commands, links and the menu still work while a page is loading.
+
+## Sharing pages
+
+Add `?url=` to the app's address to open a page straight after boot, for example
+[ramonstaal.github.io/mono-chrome/?url=en.wikipedia.org/wiki/VT100](https://ramonstaal.github.io/mono-chrome/?url=en.wikipedia.org/wiki/VT100).
+The address bar follows whatever you're reading, so you can copy it any time, or type `share` to copy the link.
 
 ## How pages are fetched
 

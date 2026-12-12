@@ -26,6 +26,9 @@
   const loadJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
+  // A shared link: index.html?url=en.wikipedia.org/wiki/VT100 opens that page after boot.
+  const sharedUrl = (new URLSearchParams(location.search).get('url') || '').trim();
+
   const state = {
     theme: THEMES[store.get('mf.theme')] ? store.get('mf.theme') : 'green',
     upper: store.get('mf.upper') === '1',
@@ -123,6 +126,22 @@
 
   function rule(ch = '─') {
     return line(ch.repeat(240), 'rule');
+  }
+
+  // The share link for a page: this app's address with ?url=<page>.
+  function shareLink(url) {
+    const u = new URL(location.href);
+    u.search = '';
+    u.hash = '';
+    // Slashes and colons are fine in a query string; leaving them unescaped keeps links readable.
+    const page = encodeURIComponent(url.replace(/^https:\/\//i, '')).replace(/%2F/gi, '/').replace(/%3A/gi, ':');
+    return `${u.href}?url=${page}`;
+  }
+
+  // Keep the address bar pointing at the page on screen, so it can be copied and shared.
+  function setShareUrl(url, title) {
+    try { history.replaceState(null, '', shareLink(url)); } catch { /* file:// etc. */ }
+    document.title = title ? `${title} · MAINFRAME/READER` : 'MAINFRAME/READER';
   }
 
   function clearScreen() {
@@ -261,7 +280,7 @@
     await sleep(200);
     await typeLine('MAINFRAME/READER READY.', 'bloom', fast);
     await typeLine('ENTER A WEB ADDRESS (E.G. EXAMPLE.COM) TO READ IT, OR TYPE HELP.', 'hi', fast);
-    await typeLine(`PRESS ${MENU_KEY} FOR THE SYSTEM MENU.`, 'hi', fast);
+    await typeLine(`PRESS ${MENU_KEY} FOR THE SYSTEM MENU, OR TYPE EXPLORE FOR SUGGESTED PAGES.`, 'hi', fast);
     line('');
     state.booting = false;
     setBusy(false);
@@ -295,6 +314,7 @@
   }
 
   function askFullscreen() {
+    if (sharedUrl) return; // a shared page opens straight away instead
     if (!fsSupported() || document.fullscreenElement || !fsAskAtStart()) return;
     const el = line('', 'bloom');
     el.innerHTML = 'SWITCH TO FULL SCREEN?  <span class="choice" data-fs="y">[Y] YES</span>  <span class="choice" data-fs="n">[N] NO</span>';
@@ -319,7 +339,9 @@
     ['BACK', 'RETURN TO THE PREVIOUS PAGE'],
     ['RELOAD', 'LOAD THE CURRENT PAGE AGAIN'],
     ['SAVE', 'SAVE THE CURRENT PAGE FOR OFFLINE READING'],
+    ['SHARE', 'COPY A LINK THAT OPENS THIS PAGE IN THE READER'],
     ['MENU', 'OPEN THE SYSTEM MENU (ALSO F10 OR ALT/⌥+M)'],
+    ['EXPLORE', 'SUGGESTED PAGES: MAINFRAMES, TERMINALS, MSX...'],
     ['HISTORY | SAVED | CONTENTS', 'OPEN THE MENU ON THAT TAB'],
     ['FIND <TEXT> | /TEXT', 'HIGHLIGHT TEXT ON THE PAGE (F3 / CTRL+G NEXT)'],
     ['EXPORT', 'DOWNLOAD SAVED PAGES + HISTORY AS A BACKUP FILE'],
@@ -438,9 +460,20 @@
       importPicker.click();
       line('SELECT A MAINFRAME/READER BACKUP FILE (.JSON)...', 'dimtx');
     },
-    history() { openMenu(0); },
-    saved() { openMenu(1); },
-    contents() { openMenu(2); },
+    explore() { openMenu(tabIndex('EXPLORE')); },
+    history() { openMenu(tabIndex('HISTORY')); },
+    saved() { openMenu(tabIndex('SAVED')); },
+    contents() { openMenu(tabIndex('CONTENTS')); },
+    share() {
+      if (!state.url) return line('?NO PAGE TO SHARE. OPEN ONE FIRST.', 'inv');
+      const link = shareLink(state.url);
+      const done = (copied) => {
+        if (copied) flashOrLine('LINK COPIED TO CLIPBOARD:', link);
+        else flashOrLine('SHARE THIS LINK:', link);
+      };
+      navigator.clipboard?.writeText(link).then(() => done(true), () => done(false)) ?? done(false);
+    },
+
     save() {
       const r = savePage();
       line(r.msg, r.ok ? 'hi' : 'inv');
@@ -525,6 +558,20 @@
     try { dispatch(text); } finally { lines = capture; capture = null; }
     if (lines.length === 1) flash(lines[0].textContent);
     else if (lines.length > 1) showPopup(text, lines);
+  }
+
+  // The share result arrives after the clipboard answers, so pick output by state at that moment.
+  function flashOrLine(msg, link) {
+    if (state.busy) {
+      capture = [];
+      line(msg, 'hi');
+      line(link, 't-md');
+      const els = capture;
+      capture = null;
+      return showPopup('SHARE', els);
+    }
+    line(msg, 'hi');
+    line(link, 't-md');
   }
 
   function flash(text) {
@@ -831,6 +878,7 @@
     state.bytes = bytes;
     state.doc = doc;
     addVisit(url, doc.title);
+    setShareUrl(url, doc.title);
     updateStatusBar();
     clearScreen();
     stick = false; // keep the view at the top while the page types out; scroll down to follow it
@@ -1182,7 +1230,22 @@
   /* ---------------- System menu (F10 / Alt+M) ---------------- */
 
   const menuEl = $('menu');
-  const TABS = ['HISTORY', 'SAVED', 'CONTENTS', 'SETTINGS', 'HELP'];
+  const TABS = ['EXPLORE', 'HISTORY', 'SAVED', 'CONTENTS', 'SETTINGS', 'HELP'];
+  const tabIndex = (name) => TABS.indexOf(name);
+
+  // A starter set of pages that suit the terminal, and are about the machines it imitates.
+  const EXPLORE = [
+    ['Mainframe_computer', 'MAINFRAME COMPUTER', 'THE BIG IRON'],
+    ['IBM_System/360', 'IBM SYSTEM/360', '1964 MAINFRAME FAMILY'],
+    ['IBM_3270', 'IBM 3270', 'MAINFRAME TERMINAL'],
+    ['VT100', 'DEC VT100', 'THE 80/132-COLUMN TERMINAL'],
+    ['Teletype_Model_33', 'TELETYPE MODEL 33', 'THE ORIGINAL TTY'],
+    ['PDP-11', 'DEC PDP-11', 'MINICOMPUTER'],
+    ['MSX', 'MSX', '1983 HOME COMPUTER STANDARD'],
+    ['ZX_Spectrum', 'ZX SPECTRUM', 'SINCLAIR, 1982'],
+    ['Commodore_64', 'COMMODORE 64', 'BEST-SELLING 8-BIT'],
+    ['Bulletin_board_system', 'BULLETIN BOARD SYSTEM', 'DIAL-UP BBS CULTURE'],
+  ].map(([slug, label, sub]) => ({ url: `https://en.wikipedia.org/wiki/${slug}`, label, sub }));
   const menu = { open: false, tab: 0, sel: 0, confirm: null, note: '' };
   const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
   const MENU_KEY = IS_MAC ? 'F10 / ⌥M' : 'F10 / ALT+M';
@@ -1225,6 +1288,13 @@
         }));
         return items;
       }
+
+      case 'EXPLORE':
+        return EXPLORE.map((x) => ({
+          label: x.label,
+          sub: x.sub,
+          act: () => navigate(() => openUrl(x.url)),
+        }));
 
       case 'CONTENTS':
         if (!state.doc) return [];
@@ -1304,6 +1374,7 @@
     CONTENTS: 'NO DOCUMENT LOADED.',
   };
   const KEYS = {
+    EXPLORE: '↑↓ SELECT · ENTER OPEN (WIKIPEDIA) · ESC CLOSE',
     HISTORY: '↑↓ SELECT · ENTER OPEN · DEL REMOVE · ESC CLOSE',
     SAVED: 'ENTER OPEN OFFLINE · S SAVE PAGE · DEL DELETE · ESC CLOSE',
     CONTENTS: '↑↓ SELECT · ENTER JUMP TO SECTION · ESC CLOSE',
@@ -1611,5 +1682,13 @@
   renderInput();
   input.focus();
   fitColumns();
-  (document.fonts?.ready ?? Promise.resolve()).then(() => { fitColumns(); boot(); });
+  (document.fonts?.ready ?? Promise.resolve()).then(async () => {
+    fitColumns();
+    await boot();
+    if (sharedUrl && !state.url) {
+      await typeLine(`INCOMING LINK: ${sharedUrl}`, 'bloom', 600);
+      await sleep(400);
+      openUrl(sharedUrl);
+    }
+  });
 })();
