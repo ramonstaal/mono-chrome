@@ -30,7 +30,7 @@
     theme: THEMES[store.get('mf.theme')] ? store.get('mf.theme') : 'green',
     upper: store.get('mf.upper') === '1',
     images: store.get('mf.images', '1') === '1',
-    cols: [40, 64, 80, 132].includes(Number(store.get('mf.cols'))) ? Number(store.get('mf.cols')) : 80,
+    cols: [40, 64, 80, 132].includes(Number(store.get('mf.cols'))) ? Number(store.get('mf.cols')) : 132,
     visits: loadJSON('mf.visits', []),   // page history, newest first
     saved: loadJSON('mf.saved', []),     // offline copies, newest first
     doc: null,
@@ -172,7 +172,7 @@
     return r || 0.5;
   }
 
-  // Size the base font so a line of body text holds `state.cols` characters, like a VT100's 80/132 modes.
+  // Size the base font so a line of body text holds `state.cols` characters (VT100 had 80 and 132-column modes; 132 is the default here).
   function fitColumns() {
     const cs = getComputedStyle(out);
     const avail = out.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);

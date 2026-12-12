@@ -9,7 +9,7 @@ A text-mode web reader styled like a 1980s green-phosphor terminal, inspired by 
 ## Features
 
 - **CRT look:** scanlines, vignette, slight screen curvature, phosphor glow, a faint flicker and a blinking block cursor.
-- **VT100 column modes:** text is sized so a line holds 80 characters (or 40, 64 or 132), whatever the window size.
+- **VT100 column modes:** text is sized so a line holds 132 characters (or 40, 64 or 80), whatever the window size.
 - **Three phosphors:** P31 green, P3 amber and P4 paper white, each a strict 4-shade palette.
 - **Reader view:** headings, paragraphs, lists, quotes and code from any page, typed out at a set baud rate (300 to 57600).
 - **4-shade images:** pictures are posterized to the palette with an SVG filter and drawn in line by line.
@@ -33,7 +33,7 @@ A text-mode web reader styled like a 1980s green-phosphor terminal, inspired by 
 | `menu`, `history`, `saved`, `contents` | Open the system menu |
 | `theme [green\|amber\|white]` | Switch phosphor |
 | `baud <rate>` | Set the typing speed |
-| `cols [40\|64\|80\|132]` | Screen width in characters (80 by default, like a VT100) |
+| `cols [40\|64\|80\|132]` | Screen width in characters (132 by default; 80 for big text) |
 | `fullscreen` / `fs` | Toggle full screen (also offered after boot) |
 | `upper`, `images [on\|off]`, `sound [off\|keys\|all]` | Display options |
 | `export`, `import` | Back up or restore saved pages and history |
