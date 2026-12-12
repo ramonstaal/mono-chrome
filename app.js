@@ -30,6 +30,7 @@
     theme: THEMES[store.get('mf.theme')] ? store.get('mf.theme') : 'green',
     upper: store.get('mf.upper') === '1',
     images: store.get('mf.images', '1') === '1',
+    cols: [40, 64, 80, 132].includes(Number(store.get('mf.cols'))) ? Number(store.get('mf.cols')) : 80,
     visits: loadJSON('mf.visits', []),   // page history, newest first
     saved: loadJSON('mf.saved', []),     // offline copies, newest first
     doc: null,
@@ -150,11 +151,43 @@
       ? state.flash.text
       : f.term
       ? `FIND "${f.term.toUpperCase()}": ${f.hits.length ? `${f.i + 1}/${f.hits.length}` : 'NONE'}  ·  F3 NEXT  ·  ⇧F3 PREV`
-      : `${THEMES[state.theme].label}  ·  ${state.baud} BAUD  ·  ${state.upper ? 'UPPER' : 'MIXED'} CASE`;
+      : `${THEMES[state.theme].label}  ·  ${state.cols} COL  ·  ${state.baud} BAUD`;
     const d = new Date();
     $('sb-right').textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
   }
   setInterval(updateStatusBar, 1000);
+
+  /* ---------------- Column mode (screen resolution) ---------------- */
+
+  const COLS = [40, 64, 80, 132];
+
+  // Width of one character as a fraction of the font size, measured in the font in use.
+  function charRatio() {
+    const probe = document.createElement('span');
+    probe.textContent = 'M'.repeat(100);
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font-size:100px;font-family:inherit';
+    document.body.appendChild(probe);
+    const r = probe.getBoundingClientRect().width / 10000;
+    probe.remove();
+    return r || 0.5;
+  }
+
+  // Size the base font so a line of body text holds `state.cols` characters, like a VT100's 80/132 modes.
+  function fitColumns() {
+    const cs = getComputedStyle(out);
+    const avail = out.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const px = Math.max(14, Math.min(72, avail / (state.cols * charRatio())));
+    document.documentElement.style.fontSize = `${px.toFixed(2)}px`;
+  }
+  window.addEventListener('resize', fitColumns);
+  document.addEventListener('fullscreenchange', () => requestAnimationFrame(fitColumns));
+
+  function setCols(n) {
+    state.cols = n;
+    store.set('mf.cols', String(n));
+    fitColumns();
+    updateStatusBar();
+  }
 
   /* ---------------- Settings ---------------- */
 
@@ -293,6 +326,7 @@
     ['IMPORT', 'LOAD A BACKUP FILE'],
     ['SOUND [OFF|KEYS|ALL]', 'KEYBOARD CLICKS / ALSO WHILE TEXT TYPES'],
     ['FULLSCREEN | FS', 'TOGGLE FULL SCREEN'],
+    ['COLS [40|64|80|132]', 'SCREEN WIDTH IN CHARACTERS (TEXT SIZE)'],
     ['HELP', 'SHOW THIS LIST'],
     ['STATUS', 'SHOW SYSTEM STATUS'],
     ['CLEAR', 'CLEAR THE SCREEN (CTRL+L)'],
@@ -314,7 +348,7 @@
     status() {
       const up = Math.floor((Date.now() - state.bootedAt) / 1000);
       const hms = [up / 3600, (up % 3600) / 60, up % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':');
-      const cols = Math.floor(out.clientWidth / (22 * 0.5));
+      const fontPx = parseFloat(document.documentElement.style.fontSize) || 22;
       const rows = [
         ['UPTIME', hms],
         ['PHOSPHOR', THEMES[state.theme].label],
@@ -328,7 +362,7 @@
         ['RECEIVED', state.url ? `${state.bytes.toLocaleString('en-US')} BYTES` : '-'],
         ['LINKS', String(state.links.length)],
         ['BACK STACK', `${state.backStack.length} PAGE(S)`],
-        ['DISPLAY', `${window.innerWidth}x${window.innerHeight} PX · ~${cols} COLS`],
+        ['DISPLAY', `${window.innerWidth}x${window.innerHeight} PX · ${state.cols} COLUMNS @ ${fontPx.toFixed(0)}PX`],
         ['HOST MEMORY', navigator.deviceMemory ? `${navigator.deviceMemory} GB` : 'UNKNOWN'],
         ['NETWORK', navigator.onLine ? 'ONLINE' : 'OFFLINE'],
       ];
@@ -360,6 +394,18 @@
     },
 
     menu() { openMenu(); },
+
+    cols(arg) {
+      const n = Number(arg);
+      if (!arg) {
+        setCols(COLS[(COLS.indexOf(state.cols) + 1) % COLS.length]);
+      } else if (!COLS.includes(n)) {
+        return line(`?USAGE: COLS ${COLS.join('|')}`, 'inv');
+      } else {
+        setCols(n);
+      }
+      line(`DISPLAY SET TO ${state.cols} COLUMNS.`, 'hi');
+    },
 
     fullscreen() {
       const msg = toggleFullscreen();
@@ -1210,6 +1256,7 @@
             store.set('mf.images', state.images ? '1' : '0');
             if (state.url) menu.note = 'RELOAD THE PAGE TO APPLY.';
           } },
+          { label: 'COLUMNS', sub: `${state.cols}`, act: () => setCols(COLS[(COLS.indexOf(state.cols) + 1) % COLS.length]) },
           { label: 'FULL SCREEN', sub: document.fullscreenElement ? 'ON' : 'OFF', act: () => {
             menu.note = toggleFullscreen();
             setTimeout(() => menu.open && renderMenu(), 300);
@@ -1563,5 +1610,6 @@
   applyUpper(state.upper);
   renderInput();
   input.focus();
-  (document.fonts?.ready ?? Promise.resolve()).then(boot);
+  fitColumns();
+  (document.fonts?.ready ?? Promise.resolve()).then(() => { fitColumns(); boot(); });
 })();

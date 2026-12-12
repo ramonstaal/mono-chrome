@@ -24,6 +24,9 @@ body.theme-white {
 
 * { box-sizing: border-box; }
 
+/* One base size; app.js sets it so a line holds the chosen number of columns (80 by default). */
+html { font-size: 22px; }
+
 html, body {
   margin: 0;
   height: 100%;
@@ -33,7 +36,7 @@ html, body {
 
 body {
   font-family: 'VT323', 'IBM Plex Mono', ui-monospace, Menlo, monospace;
-  font-size: 22px;
+  font-size: 1rem;
   line-height: 1.15;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
@@ -87,6 +90,7 @@ body {
   color: var(--bright);
   white-space: nowrap;
   letter-spacing: .04em;
+  font-size: .85rem;
 }
 .statusbar span { overflow: hidden; text-overflow: ellipsis; }
 #sb-mid { flex: 1; text-align: center; }
@@ -111,20 +115,19 @@ body {
 
 /* Three reader sizes */
 .t-xl {
-  font-size: 46px;
+  font-size: 2.1rem;
   line-height: 1;
   color: var(--bloom);
   margin: .35em 0 .25em;
 }
 .t-lg {
-  font-size: 31px;
+  font-size: 1.4rem;
   line-height: 1.05;
   color: var(--bright);
   margin: .9em 0 .25em;
 }
 .t-md {
-  font-size: 22px;
-  max-width: 84ch;
+  font-size: 1rem;
 }
 .t-md.para { margin-bottom: .65em; }
 .t-md.li   { padding-left: 2ch; text-indent: -2ch; margin-bottom: .25em; }
@@ -255,13 +258,9 @@ body.booting .cmdline::after { content: "BOOTING · ESC SKIPS"; }
 }
 
 @media (max-width: 700px) {
-  body { font-size: 19px; }
   .bezel { padding: 6px; }
   .statusbar, .output, .cmdline { padding-left: 16px; padding-right: 16px; }
   #sb-mid { display: none; }
-  .t-xl { font-size: 34px; }
-  .t-lg { font-size: 26px; }
-  .t-md { font-size: 19px; }
 }
 
 /* ---------- Clickable links ---------- */
@@ -323,7 +322,7 @@ a.link:focus-visible {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(820px, calc(100% - 48px));
+  width: min(72ch, calc(100% - 48px));
   max-height: calc(100% - 90px);
   display: flex;
   flex-direction: column;
@@ -383,7 +382,7 @@ body.menu-open .cmdline .cursor { animation: none; background: var(--dim); }
 
 @media (max-width: 700px) {
   #sb-menu { font-size: 0; }
-  #sb-menu::after { content: "MENU"; font-size: 19px; }
+  #sb-menu::after { content: "MENU"; font-size: 1rem; }
   .menu { width: calc(100% - 16px); box-shadow: 8px 8px 0 0 var(--dim); }
   .menu-sub { display: none; }
 }
