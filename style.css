@@ -1,0 +1,406 @@
+/* ---------- Phosphor palettes: void / dim / text / bright / bloom ---------- */
+:root,
+body.theme-green {
+  --void:   #050a05;
+  --dim:    #123812;
+  --text:   #33ff33;
+  --bright: #99ff99;
+  --bloom:  #ccffcc;
+}
+body.theme-amber {
+  --void:   #0a0700;
+  --dim:    #3d2900;
+  --text:   #ffb000;
+  --bright: #ffd066;
+  --bloom:  #ffeccc;
+}
+body.theme-white {
+  --void:   #0a0a0a;
+  --dim:    #353535;
+  --text:   #e0e0e0;
+  --bright: #f2f2f2;
+  --bloom:  #ffffff;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+body {
+  font-family: 'VT323', 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  font-size: 22px;
+  line-height: 1.15;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Monitor housing + curved glass ---------- */
+.bezel {
+  position: fixed;
+  inset: 0;
+  padding: 18px;
+  background: radial-gradient(ellipse at center, #141414 0%, #050505 75%, #000 100%);
+}
+
+.screen {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--void);
+  /* slight barrel curvature */
+  border-radius: 3% / 4.5%;
+  box-shadow:
+    inset 0 0 80px rgba(0, 0, 0, .85),
+    inset 0 0 10px rgba(0, 0, 0, .9),
+    0 0 0 2px #0c0c0c,
+    0 0 50px color-mix(in srgb, var(--text) 7%, transparent);
+  transition: background .6s ease;
+}
+
+.glow-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  /* phosphor glow */
+  text-shadow:
+    0 0 1px color-mix(in srgb, var(--bloom) 70%, transparent),
+    0 0 6px color-mix(in srgb, var(--text) 55%, transparent),
+    0 0 14px color-mix(in srgb, var(--text) 22%, transparent);
+  /* gentle bulge: content slightly magnified at center */
+  transform: perspective(1400px) scale(1.005);
+  animation: flicker 4s infinite steps(1);
+}
+
+/* ---------- Status bar ---------- */
+.statusbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 2ch;
+  padding: 6px 40px 4px;
+  background: var(--dim);
+  color: var(--bright);
+  white-space: nowrap;
+  letter-spacing: .04em;
+}
+.statusbar span { overflow: hidden; text-overflow: ellipsis; }
+#sb-mid { flex: 1; text-align: center; }
+
+/* ---------- Output area ---------- */
+.output {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 18px 40px 24px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
+}
+.output::-webkit-scrollbar { width: 8px; }
+.output::-webkit-scrollbar-thumb { background: var(--dim); }
+
+.line {
+  white-space: pre-wrap;
+  word-break: break-word;
+  min-height: 1.15em;
+}
+
+/* Three reader sizes */
+.t-xl {
+  font-size: 46px;
+  line-height: 1;
+  color: var(--bloom);
+  margin: .35em 0 .25em;
+}
+.t-lg {
+  font-size: 31px;
+  line-height: 1.05;
+  color: var(--bright);
+  margin: .9em 0 .25em;
+}
+.t-md {
+  font-size: 22px;
+  max-width: 84ch;
+}
+.t-md.para { margin-bottom: .65em; }
+.t-md.li   { padding-left: 2ch; text-indent: -2ch; margin-bottom: .25em; }
+.t-md.quote{ padding-left: 2ch; border-left: 2px solid var(--dim); margin-bottom: .65em; color: var(--bright); }
+.t-md.pre  { white-space: pre; overflow-x: auto; margin-bottom: .65em; color: var(--bright); }
+
+.hi    { color: var(--bright); }
+.bloom { color: var(--bloom); }
+.dimtx { color: color-mix(in srgb, var(--text) 45%, var(--void)); }
+.rule  { color: var(--dim); text-shadow: none; overflow: hidden; white-space: nowrap; }
+.echo  { color: var(--bright); margin-top: .35em; }
+.inv   {
+  background: var(--text);
+  color: var(--void);
+  text-shadow: none;
+  display: inline-block;
+  padding: 0 .5ch;
+}
+.ref   { color: var(--bloom); }
+
+body.upper .output,
+body.upper .cmdline { text-transform: uppercase; }
+
+/* ---------- Command line ---------- */
+.cmdline {
+  position: relative;
+  padding: 10px 40px 14px;
+  border-top: 1px solid var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: text;
+}
+.prompt { color: var(--bright); }
+#typed, #typed-after, .cursor { white-space: pre; }
+#input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  border: 0;
+  font: inherit;
+  caret-color: transparent;
+}
+
+/* Solid blinking block cursor */
+.cursor,
+.out-cursor {
+  background: var(--text);
+  color: var(--void);
+  text-shadow: 0 0 8px var(--text);
+  animation: blink 1.06s infinite steps(1);
+}
+.out-cursor { display: inline-block; width: .55em; height: .95em; vertical-align: -0.1em; margin-left: 1px; }
+/* While a page loads the prompt stays usable; a hint on the right shows the state. */
+body.busy .cmdline::after {
+  content: "LOADING · ESC STOPS";
+  position: absolute;
+  right: 40px;
+  color: color-mix(in srgb, var(--text) 55%, var(--void));
+  animation: blink 1.06s infinite steps(1);
+}
+body.booting .cmdline::after { content: "BOOTING · ESC SKIPS"; }
+
+@keyframes blink {
+  50% { background: transparent; color: inherit; box-shadow: none; text-shadow: inherit; }
+}
+
+/* ---------- CRT overlays ---------- */
+.scanlines,
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, .28) 3px,
+    rgba(0, 0, 0, 0) 4px
+  );
+  z-index: 3;
+}
+/* slow rolling refresh band */
+.scanlines::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  height: 18%;
+  top: -20%;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--text) 4%, transparent), transparent);
+  animation: roll 9s linear infinite;
+}
+.vignette {
+  z-index: 4;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 30% 18%, rgba(255, 255, 255, .035), transparent 45%),
+    radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, .35) 82%, rgba(0, 0, 0, .8) 100%);
+}
+
+#matrix {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  background: var(--void);
+}
+
+@keyframes flicker {
+  0%   { opacity: 1; }
+  7%   { opacity: .985; }
+  8%   { opacity: 1; }
+  41%  { opacity: .99; }
+  42%  { opacity: 1; }
+  77%  { opacity: .978; }
+  78%  { opacity: 1; }
+}
+@keyframes roll {
+  from { top: -20%; }
+  to   { top: 110%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-layer, .scanlines::after { animation: none; }
+}
+
+@media (max-width: 700px) {
+  body { font-size: 19px; }
+  .bezel { padding: 6px; }
+  .statusbar, .output, .cmdline { padding-left: 16px; padding-right: 16px; }
+  #sb-mid { display: none; }
+  .t-xl { font-size: 34px; }
+  .t-lg { font-size: 26px; }
+  .t-md { font-size: 19px; }
+}
+
+/* ---------- Clickable links ---------- */
+a.link {
+  color: var(--bright);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+a.link:hover,
+a.link:focus-visible {
+  background: var(--text);
+  color: var(--void);
+  text-decoration: none;
+  text-shadow: none;
+  outline: none;
+}
+
+/* ---------- Phosphor images ---------- */
+.img-block {
+  margin: .4em 0 .9em;
+  max-width: 84ch;
+}
+.img-frame {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+}
+.img-frame img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  width: auto;
+  height: auto;
+  filter: url(#phosphor) drop-shadow(0 0 5px color-mix(in srgb, var(--text) 35%, transparent));
+  clip-path: inset(0 0 100% 0);
+}
+.img-frame.done img { clip-path: none; }
+/* the electron beam at the reveal edge */
+.img-frame .beam {
+  position: absolute;
+  left: 0; right: 0;
+  height: 2px;
+  background: var(--bloom);
+  box-shadow: 0 0 10px var(--text), 0 0 3px var(--bloom);
+  pointer-events: none;
+}
+.img-frame.done .beam { display: none; }
+.img-caption { margin-top: .25em; }
+
+/* ---------- System menu (DOS-style dialog) ---------- */
+#sb-menu { cursor: pointer; }
+#sb-menu:hover { color: var(--bloom); }
+
+.menu {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(820px, calc(100% - 48px));
+  max-height: calc(100% - 90px);
+  display: flex;
+  flex-direction: column;
+  background: var(--void);
+  border: 5px double var(--text);
+  box-shadow: 16px 16px 0 0 var(--dim);
+}
+.menu[hidden] { display: none; }
+.menu-title {
+  background: var(--text);
+  color: var(--void);
+  text-shadow: none;
+  text-align: center;
+  padding: 2px 0;
+}
+.menu-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5ch;
+  padding: 6px 1ch;
+  border-bottom: 1px solid var(--dim);
+}
+.menu-tab { padding: 0 1ch; cursor: pointer; }
+.menu-tab:hover { color: var(--bloom); }
+.menu-tab.on { background: var(--bright); color: var(--void); text-shadow: none; }
+.menu-list {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 9em;
+  padding: 6px 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
+}
+.menu-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 3ch;
+  padding: 0 1.5ch;
+  white-space: pre;
+  cursor: pointer;
+}
+.menu-item.static { cursor: default; }
+.menu-item.heading { color: var(--bloom); }
+.menu-label { overflow: hidden; text-overflow: ellipsis; }
+.menu-sub { flex-shrink: 0; color: color-mix(in srgb, var(--text) 55%, var(--void)); }
+.menu-item:not(.static):hover { color: var(--bloom); }
+.menu-item.on { background: var(--text); color: var(--void); text-shadow: none; }
+.menu-item.on .menu-sub { color: var(--void); }
+.menu-empty { padding: 1em 1.5ch; color: color-mix(in srgb, var(--text) 55%, var(--void)); }
+.menu-note { min-height: 1.15em; padding: 0 1.5ch; color: var(--bloom); }
+.menu-keys {
+  border-top: 1px solid var(--dim);
+  padding: 3px 1.5ch;
+  color: color-mix(in srgb, var(--text) 60%, var(--void));
+}
+body.menu-open .cmdline .cursor { animation: none; background: var(--dim); }
+
+@media (max-width: 700px) {
+  #sb-menu { font-size: 0; }
+  #sb-menu::after { content: "MENU"; font-size: 19px; }
+  .menu { width: calc(100% - 16px); box-shadow: 8px 8px 0 0 var(--dim); }
+  .menu-sub { display: none; }
+}
+
+/* ---------- Find in page ---------- */
+mark.hit {
+  background: var(--dim);
+  color: var(--bloom);
+  text-shadow: none;
+  outline: 1px solid var(--text);
+}
+mark.hit.cur {
+  background: var(--bloom);
+  color: var(--void);
+}
+
+/* ---------- Command output pop-up (used while a page renders) ---------- */
+.popup { z-index: 6; }
+.popup-body { padding: 6px 1.5ch; }
+.popup-body .line { max-width: none; }

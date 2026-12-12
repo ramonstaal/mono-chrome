@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAINFRAME/READER</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-green">
+  <div class="bezel">
+    <div class="screen" id="screen">
+      <div class="glow-layer">
+        <header class="statusbar">
+          <span id="sb-left">MAINFRAME/READER V1.0</span>
+          <span id="sb-mid"></span>
+          <span id="sb-menu" role="button" tabindex="-1"></span>
+          <span id="sb-right"></span>
+        </header>
+
+        <main class="output" id="output" aria-live="polite"></main>
+
+        <div class="menu" id="menu" role="dialog" aria-label="System menu" hidden></div>
+        <div class="menu popup" id="popup" role="dialog" aria-label="Command output" hidden></div>
+
+        <div class="cmdline" id="cmdline">
+          <span class="prompt">USER@MAINFRAME:~$&nbsp;</span><span id="typed"></span><span class="cursor" id="cursor">&nbsp;</span><span id="typed-after"></span>
+          <input id="input" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="Command input">
+        </div>
+      </div>
+
+      <canvas id="matrix" hidden></canvas>
+      <div class="scanlines" aria-hidden="true"></div>
+      <div class="vignette" aria-hidden="true"></div>
+    </div>
+  </div>
+  <!-- 4-shade phosphor filter for images; table values are set per theme in app.js -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="phosphor" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="
+        0.299 0.587 0.114 0 0
+        0.299 0.587 0.114 0 0
+        0.299 0.587 0.114 0 0
+        0     0     0     1 0"/>
+      <feComponentTransfer>
+        <feFuncR id="ph-r" type="discrete" tableValues="0 0 0.2 0.6"/>
+        <feFuncG id="ph-g" type="discrete" tableValues="0 0.2 1 1"/>
+        <feFuncB id="ph-b" type="discrete" tableValues="0 0 0.2 0.6"/>
+      </feComponentTransfer>
+    </filter>
+  </svg>
+  <script src="app.js"></script>
+</body>
+</html>
