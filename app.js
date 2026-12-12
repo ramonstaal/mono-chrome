@@ -357,6 +357,8 @@
     ['IMAGES [ON|OFF]', 'SHOW OR HIDE 4-SHADE PHOSPHOR IMAGES'],
     ['BAUD [300..57600]', 'SET LINE SPEED (PAGE RENDER RATE)'],
     ['MATRIX', 'DIGITAL RAIN. ANY KEY TO EXIT'],
+    ['PRINCE', 'PLAY PRINCE OF PERSIA (PRINCEJS.COM)'],
+    ['GAMES', 'LIST GAMES'],
     ['REBOOT', 'RUN THE BOOT SEQUENCE AGAIN'],
   ];
 
@@ -416,6 +418,23 @@
     },
 
     menu() { openMenu(); },
+
+    // Games play in a frame over the screen, loaded from their own sites (see games/).
+    prince() { return commands.play('prince'); },
+    play(arg) {
+      const id = (arg || '').toLowerCase();
+      if (!window.MainframeGames?.has(id)) return commands.games();
+      if (state.busy) stopLoading();
+      line(`LOADING ${window.MainframeGames.list().find((g) => g.id === id).title}... ESC OR [CLOSE] TO RETURN.`, 'hi');
+      window.MainframeGames.open(id);
+    },
+    games() {
+      const list = window.MainframeGames?.list() || [];
+      if (!list.length) return line('?NO GAMES INSTALLED.', 'inv');
+      line('GAMES', 'bloom');
+      list.forEach((g) => line(`  ${g.id.toUpperCase().padEnd(10)} ${g.title} (${g.credit})`, 't-md'));
+      line('  TYPE THE NAME TO PLAY. THE GAME LOADS FROM ITS OWN SITE.', 'dimtx');
+    },
 
     cols(arg) {
       const n = Number(arg);
@@ -1497,6 +1516,12 @@
 
   // Capture phase: the menu shortcut works everywhere, and an open menu swallows all keys.
   document.addEventListener('keydown', (e) => {
+    if (window.MainframeGames?.isOpen() && e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      window.MainframeGames.close();
+      return;
+    }
     if (state.fsAsk && !e.metaKey && !e.ctrlKey && !e.altKey && !['Shift', 'CapsLock'].includes(e.key)) {
       const k = e.key.toLowerCase();
       if (k === 'y' || k === 'n' || k === 'escape') {

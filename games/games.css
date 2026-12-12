@@ -1,0 +1,61 @@
+/* Games shown inside the CRT screen (below the scanlines and vignette). */
+.game {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: var(--void);
+}
+.game-bar {
+  display: flex;
+  align-items: center;
+  gap: 2ch;
+  padding: 6px 40px 4px;
+  background: var(--dim);
+  color: var(--bright);
+  font-size: .85rem;
+  white-space: nowrap;
+  text-shadow: 0 0 6px color-mix(in srgb, var(--text) 55%, transparent);
+}
+.game-title { overflow: hidden; text-overflow: ellipsis; }
+.game-keys {
+  flex: 1;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: color-mix(in srgb, var(--bright) 70%, var(--void));
+}
+.game-buttons { display: flex; gap: 1ch; }
+.game-bar button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--text);
+  padding: 0 1ch;
+  cursor: pointer;
+  text-shadow: inherit;
+}
+.game-bar button:hover,
+.game-bar button:focus-visible {
+  background: var(--text);
+  color: var(--void);
+  text-shadow: none;
+  outline: none;
+}
+.game iframe {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #000;
+}
+/* Phosphor tint. Browsers ignore SVG filters on frames from other sites,
+   so this uses plain CSS filters: grey, then tinted to the theme's colour. */
+body.theme-green .game.tint iframe { filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(6) contrast(1.15); }
+body.theme-amber .game.tint iframe { filter: grayscale(1) sepia(1) hue-rotate(-8deg) saturate(5) contrast(1.15); }
+body.theme-white .game.tint iframe { filter: grayscale(1) contrast(1.15); }
+
+@media (max-width: 700px) {
+  .game-bar { padding: 4px 16px; }
+  .game-keys { display: none; }
+}

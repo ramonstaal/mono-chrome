@@ -39,6 +39,7 @@ A text-mode web reader styled like a 1980s green-phosphor terminal, inspired by 
 | `upper`, `images [on\|off]`, `sound [off\|keys\|all]` | Display options |
 | `export`, `import` | Back up or restore saved pages and history |
 | `status`, `help`, `clear`, `matrix`, `reboot` | System commands |
+| `prince`, `games` | Play Prince of Persia in the terminal (loaded from [princejs.com](https://princejs.com/)) |
 
 Esc stops a page where it is. Commands, links and the menu still work while a page is loading.
 
@@ -47,6 +48,10 @@ Esc stops a page where it is. Commands, links and the menu still work while a pa
 Add `?url=` to the app's address to open a page straight after boot, for example
 [ramonstaal.github.io/mono-chrome/?url=en.wikipedia.org/wiki/VT100](https://ramonstaal.github.io/mono-chrome/?url=en.wikipedia.org/wiki/VT100).
 The address bar follows whatever you're reading, so you can copy it any time, or type `share` to copy the link.
+
+## Games
+
+`prince` opens [PrinceJS](https://princejs.com/), Oliver Klemenz's JavaScript port of Prince of Persia, in a frame inside the CRT screen with a phosphor tint (toggle it in the game's title bar). The game loads live from princejs.com: none of its code or assets are part of this project. The launcher is in `games/`.
 
 ## How pages are fetched
 
